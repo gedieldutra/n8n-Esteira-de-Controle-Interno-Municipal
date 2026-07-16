@@ -1,0 +1,1240 @@
+{
+  "name": "EXODIA - FINAL FINAL ROBERTO",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1168,
+        400
+      ],
+      "id": "11ff6a1b-8f7c-4fdf-bdf9-9db973249327",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst pasta = 'C:/n8n/Entrada/';\nconst resultado = [];\n\ntry {\n  const arquivos = fs.readdirSync(pasta);\n  for (const arquivo of arquivos) {\n    if (arquivo.startsWith('extrato - ') && arquivo.endsWith('.txt')) {\n      resultado.push({\n        path: pasta + arquivo,\n        name: arquivo,\n        conta_corrente: arquivo.replace('extrato - ', '').split('.')[0]\n      });\n    }\n  }\n} catch (error) {\n  resultado.push({ erro: error.message });\n}\n\nreturn resultado;"
+      },
+      "id": "6dd41342-ec0a-41f1-87d3-fb1c39886e40",
+      "name": "Varredura de Pasta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -944,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "52b4cef1-fd89-4d76-93aa-59a6eba966f5",
+      "name": "Split In Batches",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 1,
+      "position": [
+        -768,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=python C:/n8n/CodigosComando/Tarifas_Extrato_BB.py \"{{ $json.path }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        272
+      ],
+      "id": "ca20b833-b1ea-4d6a-a2d8-af3e72a00669",
+      "name": "Execute Command (Tarifas)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const jsonString = $input.first().json.stdout;\nlet dados = [];\ntry {\n  dados = JSON.parse(jsonString);\n} catch(e) {}\nconst conta = $('Split In Batches').item.json.conta_corrente;\nreturn [{\n  json: {\n    conta_corrente: conta,\n    transacoes: dados,\n    possui_dados: Array.isArray(dados) && dados.length > 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -400,
+        272
+      ],
+      "id": "520959c1-3f19-4c4a-a1aa-f491ca8c1473",
+      "name": "Verifica Tarifas"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.possui_dados }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        272
+      ],
+      "id": "02da1ce7-d238-481c-bbbb-4e006e64a56d",
+      "name": "Tem Tarifas?"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "2ea504be-269d-488b-8a73-54798cb80bfa",
+      "name": "Convert to CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1,
+      "position": [
+        160,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "fileName": "=C:/n8n/Saida/Tarifas Bancarias - {{ $('Split In Batches').item.json.conta_corrente }}.csv",
+        "options": {}
+      },
+      "id": "34d6b657-b4c2-4727-96b8-324f1d604e1a",
+      "name": "Write CSV File",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        352,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=python C:/n8n/CodigosComando/Resgate_Aplicação_Extrato_BB.py \"{{ $('Split In Batches').item.json.path }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        64,
+        400
+      ],
+      "id": "0e346ff6-ba88-4a0a-8b64-c5e07a4db624",
+      "name": "Execute Command1 (Resgates)"
+    },
+    {
+      "parameters": {
+        "jsCode": "const jsonString = $input.first().json.stdout;\nlet dados = [];\ntry {\n  dados = JSON.parse(jsonString);\n} catch(e) {}\nconst conta = $('Split In Batches').item.json.conta_corrente;\nreturn [{\n  json: {\n    conta_corrente: conta,\n    transacoes: dados,\n    possui_dados: Array.isArray(dados) && dados.length > 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        448
+      ],
+      "id": "54701d05-e72f-4751-bf6c-8f08ca2837d0",
+      "name": "Verifica Resgates"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.possui_dados }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        768,
+        336
+      ],
+      "id": "41a66106-8ec1-4887-ac08-53c239d4a1e5",
+      "name": "Tem Resgates?"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "6d04f9da-0f08-4cc3-ab0f-d492c3992a2f",
+      "name": "Convert to CSV1",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "fileName": "=C:/n8n/Saida/Resgates e Aplicacoes - {{ $('Split In Batches').item.json.conta_corrente }}.csv",
+        "options": {}
+      },
+      "id": "629c0ecc-d3bd-4baf-b86b-d62756095f64",
+      "name": "Write CSV File1",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const fs = require('fs');\nconst pasta = 'C:/n8n/Entrada/';\nconst resultado = [];\n\ntry {\n  const arquivos = fs.readdirSync(pasta);\n  for (const arquivo of arquivos) {\n    if (arquivo.endsWith('_Anexo14.xml')) {\n      resultado.push({\n        path: pasta + arquivo,\n        name: arquivo\n      });\n    }\n  }\n} catch (error) {\n  resultado.push({ erro: error.message });\n}\n\nreturn resultado;"
+      },
+      "id": "856e44c7-bdd0-45d7-bd2a-b4d68c0355a1",
+      "name": "Varredura de Pasta XML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "35cb19f5-d49c-49a9-b719-72f1976cc6c9",
+      "name": "Split In Batches (XML)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=python C:/n8n/CodigosComando/Anexo14.py \"{{ $json.path }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -544,
+        -96
+      ],
+      "id": "bf55ca2f-ed9b-442b-bb24-c72b8a2ec8cd",
+      "name": "Execute Script XML Anexo14"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $('Split In Batches (XML)').context.noItemsLeft }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        -96
+      ],
+      "id": "9fb34a31-de83-48fa-a045-4c305c1720b7",
+      "name": "Fim do Loop?"
+    },
+    {
+      "parameters": {
+        "jsCode": "let todasAsLinhas = [];\nlet runIndex = 0;\n\nwhile (true) {\n  try {\n    const execucao = $('Execute Script XML Anexo14').all(0, runIndex);\n    const stdoutText = execucao[0].json.stdout;\n    \n    try {\n      const linhasDoArquivo = JSON.parse(stdoutText);\n      if (Array.isArray(linhasDoArquivo)) {\n        todasAsLinhas = todasAsLinhas.concat(linhasDoArquivo);\n      }\n    } catch (e) {}\n    \n    runIndex++;\n  } catch (error) {\n    break;\n  }\n}\n\nreturn todasAsLinhas.map(linha => ({ json: linha }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        -112
+      ],
+      "id": "05672331-352f-4578-ae9d-06687d3ffc05",
+      "name": "Consolidar Todas as Linhas"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "337b9398-60fa-4f98-9f4e-d9e9ec1327a4",
+      "name": "Convert to CSV Master",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1,
+      "position": [
+        80,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fileName": "C:\\n8n\\Saida\\Rastreabilidade_Anexo14_Consolidado.csv",
+        "options": {}
+      },
+      "id": "53cabdb7-db26-4ebc-af50-99c81a5e8d3e",
+      "name": "Salvar CSV Único",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        256,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "filePath": "C:/n8n/Entrada/demonstrativoDAF.csv"
+      },
+      "id": "53427bf7-13f6-47b8-be19-e2974ef4f7a1",
+      "name": "Read Binary File",
+      "type": "n8n-nodes-base.readBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        -944,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "command": "=python C:/n8n/CodigosComando/Receitas_Demonstrativo_BB.py \"{{ $('Read Binary File').params.filePath }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        784
+      ],
+      "id": "bb4307ab-b3e5-4ea7-8d18-fe0e2ab78c3f",
+      "name": "Execute Script BB"
+    },
+    {
+      "parameters": {
+        "jsCode": "const textoJson = $input.item.json.stdout;\nreturn JSON.parse(textoJson);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        784
+      ],
+      "id": "32f04714-c127-4d6b-9664-b90351a76b5c",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "deb1e3dd-9104-4b52-95ac-ee2549699415",
+      "name": "Convert to CSV2",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "fileName": "C:\\n8n\\Saida\\Receitas_Constitucionais.csv",
+        "options": {}
+      },
+      "id": "d6d8e9db-f7ea-4745-80b1-4599e085d9d4",
+      "name": "Write CSV File2",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        608,
+        784
+      ],
+      "id": "1018c6f6-1715-4de0-8400-85ef6f2b2566",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "command": "=python C:/n8n/CodigosComando/Receitas_Transferencias_Saude.py \"{{ $('Read Binary File1').params.filePath }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        224,
+        784
+      ],
+      "id": "140191a7-2d62-4981-8e18-bc0dee898e53",
+      "name": "Execute Script FNS"
+    },
+    {
+      "parameters": {
+        "filePath": "C:/n8n/Entrada/PlanilhaDetalhada.xls"
+      },
+      "id": "92961bcb-310c-4003-a01a-d5e2d15bf487",
+      "name": "Read Binary File1",
+      "type": "n8n-nodes-base.readBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        32,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "fileName": "C:\\n8n\\Saida\\Receitas_FNS.csv",
+        "options": {}
+      },
+      "id": "b3e7f2c4-2b6b-44d4-ad8e-f90360cedd37",
+      "name": "Write CSV File3",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        800,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst textoJson = $input.item.json.stdout;\n\n\nreturn JSON.parse(textoJson);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        784
+      ],
+      "id": "cd9e34a2-99d7-42ae-8082-6fce82ec1c1f",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst runIndex = $('Split In Batches').context.currentRunIndex;\nconst conta = $('Split In Batches').item.json.conta_corrente;\n\n\nlet tarifas = [];\ntry {\n  tarifas = $('Code in JavaScript').all(0, runIndex).map(i => i.json);\n} catch(e) {} \n\n\nlet resgates = [];\ntry {\n  resgates = $('Code in JavaScript1').all(0, runIndex).map(i => i.json);\n} catch(e) {} \n\n\nreturn [{\n  json: {\n    conta_corrente: conta,\n    dados_tarifas: tarifas,\n    dados_resgates: resgates\n  }\n}];"
+      },
+      "id": "a0d1bcae-17f9-4d40-ad7d-eab3863b25c8",
+      "name": "Agrupar Dados para IA (JS)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "==Você é um Auditor de Controle Interno Sênior de uma Prefeitura. Analise os dados em formato JSON fornecidos abaixo, que contêm movimentações de Resgates, Aplicações financeiras e Tarifas Bancárias de uma conta pública municipal.\n\nSua tarefa é emitir um Parecer Analítico estruturado nos seguintes tópicos:\n\n1. Picos de Volumetria (Fundos): Identifique dias com resgates que destoem claramente da média do período, listando a data e o valor aproximado.\n2. Ineficiência Operacional (Giro Desnecessário): Aponte se há dias em que ocorreram resgates e aplicações simultâneas na mesma conta, indicando falha no planejamento diário do fluxo de caixa.\n3. Risco de Fracionamento: Identifique datas em que a Tesouraria realizou múltiplos resgates pulverizados (várias saídas menores sequenciais no mesmo dia) em vez de um único resgate consolidado em lote.\n4. Anomalias em Tarifas Bancárias: Verifique os dados de tarifas e aponte se existem cobranças duplicadas no mesmo dia ou taxas com valores anormais que justifiquem um pedido de estorno ou revisão do pacote de serviços junto à instituição financeira.\n5. Impacto Operacional Cruzado: Analise se a pulverização de resgates (tópico 3) está gerando uma cobrança excessiva de tarifas avulsas de transferência bancária, configurando sangria indevida de recursos públicos.\n6. Comportamento de Caixa: Dê um veredito geral informando se, no período analisado, o ente público mais poupou ou consumiu reservas, e se a gestão das tarifas está adequada.\n\nRegras Restritivas e de Formatação:\n- Seja estritamente analítico e direto.\n- Não faça cálculos matemáticos exatos ao centavo, atenha-se a apontar padrões, ineficiências e anomalias baseadas nos dados.\n- Entregue a resposta no formato de um relatório formal de auditoria.\n- O cabeçalho do relatório DEVE conter a data de emissão exata de hoje: {{ $now.setZone('America/Sao_Paulo').toFormat('dd/MM/yyyy') }}.\n- Para informar o \"Período Analisado\" no relatório, identifique e utilize os meses e anos que constam dentro dos DADOS fornecidos.\n\nDADOS DE RESGATES E APLICAÇÕES:\n{{ JSON.stringify($json.dados_resgates) }}\n\nDADOS DE TARIFAS BANCÁRIAS:\n{{ JSON.stringify($json.dados_tarifas) }}"
+      },
+      "id": "77f2f06c-f562-45a6-b8ed-26e4cf5369ee",
+      "name": "Parecer Analítico IA (Gemini)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        1856,
+        256
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "5dec3353-447d-4d42-a625-2e50e99e2ef9",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1856,
+        448
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ShiRPunwrOYD6HBW",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1520,
+        384
+      ],
+      "id": "0666b3dc-8a82-438d-b214-9937c78df369",
+      "name": "Wait",
+      "webhookId": "78f2373b-4e57-4ee1-bade-c4ca9bf85088"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst parecer = $input.first().json.text;\n\n\nconst conta = $('Split In Batches').first().json.conta_corrente;\n\n\nconst buffer = Buffer.from(parecer, 'utf8');\n\nreturn [{\n  json: {\n    nome_arquivo: `Parecer_Auditoria_Conta_${conta}.txt`\n  },\n  binary: {\n    arquivo_txt: {\n      data: buffer.toString('base64'),\n      mimeType: 'text/plain',\n      fileName: `Parecer_Auditoria_Conta_${conta}.txt`\n    }\n  }\n}];"
+      },
+      "id": "56663343-9efb-4c98-a834-0f40ee9a9c28",
+      "name": "Preparar Arquivo TXT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "fileName": "=C:/n8n/Saida/{{ $json.nome_arquivo }}",
+        "dataPropertyName": "arquivo_txt",
+        "options": {}
+      },
+      "id": "7cd2059a-d5af-43ea-b15f-3b3e79c0e07a",
+      "name": "Salvar Parecer no Disco",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        2368,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn item.transacoes.map(t => ({ json: { ...t, conta_corrente: item.conta_corrente } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        256
+      ],
+      "id": "74041fea-b2d8-4e6d-825d-9acdc067ab38",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nreturn item.transacoes.map(t => ({ json: { ...t, conta_corrente: item.conta_corrente } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        256
+      ],
+      "id": "0766d3a8-f9ae-4b18-b893-283c52dec537",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst todosOsItens = $input.all().map(item => item.json);\n\nreturn [{\n  json: {\n    dados_anexo14: todosOsItens\n  }\n}];"
+      },
+      "id": "781b160b-0b12-4a1d-a6d6-847ffe14089a",
+      "name": "Agrupar Dados Anexo 14 (JS)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é um Auditor de Controle Interno Sênior de uma Prefeitura. Analise os dados em formato JSON fornecidos abaixo, referentes ao Anexo 14 (Relação de Despesas, Empenhos, Liquidações e Pagamentos) de um município.\n\nSua tarefa é emitir um Parecer Analítico rigoroso estruturado nos seguintes tópicos:\n\n1. Risco de Fracionamento de Despesa: Identifique fornecedores (credores) que receberam múltiplos pagamentos de pequeno/médio valor em datas muito próximas, o que pode indicar manobra para burlar limites de dispensa de licitação.\n2. Picos de Execução e Concentração: Aponte se existem dias atípicos com um volume de pagamentos (ou valores absolutos) que destoem completamente da média do período analisado.\n3. Anomalias Visíveis: Destaque qualquer padrão incomum nos dados, como repetições excessivas de valores exatos para diferentes credores, ou falta de informações críticas se houver.\n4. Veredito da Execução Orçamentária: Apresente uma conclusão executiva sobre o comportamento das despesas no período, alertando o Controlador Geral sobre as áreas que exigem diligência imediata.\n\nRegras Restritivas e de Formatação:\n- Seja estritamente analítico e investigativo.\n- Não faça cálculos matemáticos exatos ao centavo, atenha-se a apontar Padrões de Comportamento e Riscos.\n- Entregue a resposta no formato de um relatório formal de auditoria governamental.\n- O cabeçalho do relatório DEVE conter a data de emissão exata de hoje: {{ $now.setZone('America/Sao_Paulo').toFormat('dd/MM/yyyy') }}.\n- Para informar o \"Período Analisado\", extraia as datas contidas nos DADOS fornecidos.\n\nDADOS DO ANEXO 14 PARA ANÁLISE:\n{{ JSON.stringify($json.dados_anexo14) }}"
+      },
+      "id": "686a260d-face-4161-96f3-f58e8a0b7b46",
+      "name": "Parecer Analítico IA (Anexo 14)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        256,
+        -256
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "164d85f8-8462-471b-8131-dbde62548aa4",
+      "name": "Google Gemini Chat (Anexo 14)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        432,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst parecer = $input.first().json.text;\n\n\nconst buffer = Buffer.from(parecer, 'utf8');\n\nreturn [{\n  json: {\n    nome_arquivo: `Parecer_Auditoria_Anexo14_Consolidado.txt`\n  },\n  binary: {\n    arquivo_txt: {\n      data: buffer.toString('base64'),\n      mimeType: 'text/plain',\n      fileName: `Parecer_Auditoria_Anexo14_Consolidado.txt`\n    }\n  }\n}];"
+      },
+      "id": "0443e6fb-1e5e-42bd-b9f3-06530bf85399",
+      "name": "Preparar e Salvar TXT Anexo 14",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "fileName": "=C:/n8n/Saida/{{ $json.nome_arquivo }}",
+        "dataPropertyName": "arquivo_txt",
+        "options": {}
+      },
+      "id": "051b509d-3f6d-4890-9841-8cb6537d78b0",
+      "name": "Salvar Parecer Anexo 14 no Disco",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        720,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nlet receitasBB = [];\ntry {\n  receitasBB = $('Code in JavaScript2').all().map(i => i.json);\n} catch(e) {}\n\n\nlet receitasSaude = [];\ntry {\n  receitasSaude = $('Code in JavaScript3').all().map(i => i.json);\n} catch(e) {}\n\n\nreturn [{\n  json: {\n    dados_receitas_gerais: receitasBB,\n    dados_receitas_saude: receitasSaude\n  }\n}];"
+      },
+      "id": "f59fa850-2b94-4c08-9568-e7962725cacb",
+      "name": "Agrupar Receitas (JS)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é um Auditor de Controle Interno Sênior de uma Prefeitura. Analise os dados em formato JSON fornecidos abaixo, referentes à arrecadação municipal, divididos em Receitas Gerais (Demonstrativo BB) e Receitas de Transferências da Saúde (FNS).\n\nSua tarefa é emitir um Parecer Analítico rigoroso estruturado nos seguintes tópicos:\n\n1. Comportamento da Arrecadação: Analise o volume e a frequência das entradas financeiras. Existe uma dependência extrema de alguma fonte específica que acenda um alerta para a sustentabilidade fiscal do município?\n2. Sincronia e Volumetria da Saúde: Avalie os repasses do Fundo Nacional de Saúde (FNS). Os valores estão compatíveis com a rotina normal de repasses fundo a fundo ou há picos atípicos / ausência prolongada de repasses?\n3. Anomalias e Riscos: Destaque qualquer padrão incomum, como entradas de valores idênticos repetidas vezes sem justificativa aparente, ou ausência de arrecadação em dias úteis que deveriam registrar fluxo de caixa.\n4. Veredito da Receita Municipal: Apresente uma conclusão executiva alertando o Controlador Geral sobre o cenário da arrecadação no período analisado.\n\nRegras Restritivas e de Formatação:\n- Seja estritamente analítico e investigativo.\n- Não faça cálculos matemáticos exatos ao centavo, atenha-se a apontar Padrões de Comportamento e Riscos.\n- Entregue a resposta no formato de um relatório formal de auditoria governamental.\n- O cabeçalho do relatório DEVE conter a data de emissão exata de hoje: {{ $now.setZone('America/Sao_Paulo').toFormat('dd/MM/yyyy') }}.\n- Para informar o \"Período Analisado\", extraia as datas contidas nos DADOS fornecidos.\n\nRECEITAS GERAIS (BB):\n{{ JSON.stringify($json.dados_receitas_gerais) }}\n\nRECEITAS DA SAÚDE (FNS):\n{{ JSON.stringify($json.dados_receitas_saude) }}"
+      },
+      "id": "340105fc-6208-4ded-9c0e-4801cf624669",
+      "name": "Parecer Analítico IA (Receitas)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        1184,
+        784
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "1ec78620-d0ba-469e-9941-76832488ab2e",
+      "name": "Google Gemini Chat (Receitas)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1184,
+        976
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ShiRPunwrOYD6HBW",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst parecer = $input.first().json.text;\n\n\nconst buffer = Buffer.from(parecer, 'utf8');\n\nreturn [{\n  json: {\n    nome_arquivo: `Parecer_Auditoria_Receitas_Consolidadas.txt`\n  },\n  binary: {\n    arquivo_txt: {\n      data: buffer.toString('base64'),\n      mimeType: 'text/plain',\n      fileName: `Parecer_Auditoria_Receitas_Consolidadas.txt`\n    }\n  }\n}];"
+      },
+      "id": "9eaf539e-4690-40b0-902c-7e1db7125115",
+      "name": "Preparar TXT Receitas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "fileName": "=C:/n8n/Saida/{{ $json.nome_arquivo }}",
+        "dataPropertyName": "arquivo_txt",
+        "options": {}
+      },
+      "id": "4ad34131-bff9-4ede-9fce-0ce8bbc61f8c",
+      "name": "Salvar Parecer Receitas",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        784
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Varredura de Pasta",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Varredura de Pasta XML",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Binary File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Varredura de Pasta": {
+      "main": [
+        [
+          {
+            "node": "Split In Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split In Batches": {
+      "main": [
+        [
+          {
+            "node": "Execute Command (Tarifas)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Command (Tarifas)": {
+      "main": [
+        [
+          {
+            "node": "Verifica Tarifas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Tarifas": {
+      "main": [
+        [
+          {
+            "node": "Tem Tarifas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem Tarifas?": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Command1 (Resgates)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to CSV": {
+      "main": [
+        [
+          {
+            "node": "Write CSV File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write CSV File": {
+      "main": [
+        [
+          {
+            "node": "Execute Command1 (Resgates)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Command1 (Resgates)": {
+      "main": [
+        [
+          {
+            "node": "Verifica Resgates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Resgates": {
+      "main": [
+        [
+          {
+            "node": "Tem Resgates?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem Resgates?": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to CSV1": {
+      "main": [
+        [
+          {
+            "node": "Write CSV File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write CSV File1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Varredura de Pasta XML": {
+      "main": [
+        [
+          {
+            "node": "Split In Batches (XML)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split In Batches (XML)": {
+      "main": [
+        [
+          {
+            "node": "Execute Script XML Anexo14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Script XML Anexo14": {
+      "main": [
+        [
+          {
+            "node": "Fim do Loop?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fim do Loop?": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Todas as Linhas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Split In Batches (XML)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolidar Todas as Linhas": {
+      "main": [
+        [
+          {
+            "node": "Convert to CSV Master",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Agrupar Dados Anexo 14 (JS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to CSV Master": {
+      "main": [
+        [
+          {
+            "node": "Salvar CSV Único",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Binary File": {
+      "main": [
+        [
+          {
+            "node": "Execute Script BB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Script BB": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Convert to CSV2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to CSV2": {
+      "main": [
+        [
+          {
+            "node": "Write CSV File2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Write CSV File3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Script FNS": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Binary File1": {
+      "main": [
+        [
+          {
+            "node": "Execute Script FNS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agrupar Dados para IA (JS)": {
+      "main": [
+        [
+          {
+            "node": "Parecer Analítico IA (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Parecer Analítico IA (Gemini)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Agrupar Dados para IA (JS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Arquivo TXT": {
+      "main": [
+        [
+          {
+            "node": "Salvar Parecer no Disco",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parecer Analítico IA (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Preparar Arquivo TXT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Convert to CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Convert to CSV1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar Parecer no Disco": {
+      "main": [
+        [
+          {
+            "node": "Split In Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agrupar Dados Anexo 14 (JS)": {
+      "main": [
+        [
+          {
+            "node": "Parecer Analítico IA (Anexo 14)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat (Anexo 14)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Parecer Analítico IA (Anexo 14)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parecer Analítico IA (Anexo 14)": {
+      "main": [
+        [
+          {
+            "node": "Preparar e Salvar TXT Anexo 14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar e Salvar TXT Anexo 14": {
+      "main": [
+        [
+          {
+            "node": "Salvar Parecer Anexo 14 no Disco",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agrupar Receitas (JS)": {
+      "main": [
+        [
+          {
+            "node": "Parecer Analítico IA (Receitas)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat (Receitas)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Parecer Analítico IA (Receitas)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parecer Analítico IA (Receitas)": {
+      "main": [
+        [
+          {
+            "node": "Preparar TXT Receitas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar TXT Receitas": {
+      "main": [
+        [
+          {
+            "node": "Salvar Parecer Receitas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write CSV File2": {
+      "main": [
+        [
+          {
+            "node": "Read Binary File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write CSV File3": {
+      "main": [
+        [
+          {
+            "node": "Agrupar Receitas (JS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2a525c9f-885b-4e61-9ea6-57e1621de92e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7066c5de4a34c63336517da1fa3744883f32a1e0e73ec0137f25f1a5668aa4ca"
+  },
+  "id": "5dLtwSFjuDqTDQUQ",
+  "tags": []
+}
